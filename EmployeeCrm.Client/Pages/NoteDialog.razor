@@ -1,0 +1,31 @@
+@using MudBlazor
+@inherits ComponentBase
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.subtitle2">@SelectedDate.ToString("dd MMMM yyyy")</MudText>
+        <MudTextField @bind-Value="Note" Label="Not" Lines="3" Placeholder="Notunuzu yazın..." Immediate="true" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="OnSave" Color="Color.Primary">Kaydet</MudButton>
+        <MudButton OnClick="OnCancel">İptal</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter] public DateTime SelectedDate { get; set; }
+    [Parameter] public string Note { get; set; } = string.Empty;
+    [CascadingParameter] public IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private void OnSave()
+    {
+        MudDialog.Close(DialogResult.Ok<string>(Note));
+    }
+
+    private void OnCancel()
+    {
+        MudDialog.Cancel();
+    }
+}
+
+

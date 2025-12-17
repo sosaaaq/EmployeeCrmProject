@@ -1,0 +1,120 @@
+﻿@page "/login"
+@rendermode InteractiveWebAssembly
+@using EmployeeCrm.Shared.Dtos
+@using Microsoft.AspNetCore.Authorization
+@inject EmployeeCrm.Client.Services.Api.LoginApi LoginApi
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthState
+
+<PageTitle>Login</PageTitle>
+
+<div style="background:#e5e5e5; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+    
+    <MudPaper Class="pa-6" Style="max-width:420px; width:100%; border-radius:16px; box-shadow:0 4px 20px rgba(0,0,0,0.1);" Elevation="3">
+        <MudText Typo="Typo.h4" Align="Align.Center" Class="mb-4">
+            <span style="color:#536a8f; font-weight:700;">Employee</span> <span class="text-secondary">Crm</span>
+        </MudText>
+
+        @if (_editingUserName)
+        {
+            <div class="mb-3">
+                <MudTextField @bind-Value="_model.UserName"
+                              Label="Username"
+                              
+                              FullWidth="true"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.AccountCircle"
+                              Style="--mud-palette-primary: #1976d2;" />
+                <MudLink Href="#" OnClick="ToggleEditUser" Class="d-inline-block mt-1">Save</MudLink>
+            </div>
+        }
+        else
+        {
+            <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-2">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                    <MudIcon Icon="@Icons.Material.Filled.AccountCircle" />
+                    <MudText>@(string.IsNullOrWhiteSpace(_model.UserName) ? "User" : _model.UserName)</MudText>
+                </MudStack>
+                <MudLink Href="#" OnClick="ToggleEditUser">Change</MudLink>
+            </MudStack>
+        }
+
+        <div class="mb-1">
+            <MudTextField @bind-Value="_model.Password"
+                          Label="Password"
+                          Placeholder="••••"
+                          FullWidth="true"
+                          InputType="@(_showPassword ? InputType.Text : InputType.Password)"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@(_showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                          OnAdornmentClick="TogglePasswordVisibility"
+                          Style="--mud-palette-primary: #1976d2;" />
+        </div>
+       
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Style="font-weight:600; font-size:1.05rem; width:100%; height:48px; border-radius:8px; text-transform:none;"
+                   Disabled="_isSubmitting"
+                   Loading="_isSubmitting"
+                   @onclick="OnSubmitAsync">
+            Login
+        </MudButton>
+
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <MudAlert Severity="Severity.Error" Class="mt-3">@_error</MudAlert>
+        }
+    </MudPaper>
+    
+</div>
+
+@code {
+    private LoginRequest _model = new();
+    private string _error = string.Empty;
+    private bool _isSubmitting = false;
+    private bool _showPassword = false;
+    private bool _editingUserName = false;
+
+    private async Task OnSubmitAsync()
+    {
+        _error = string.Empty;
+        if (string.IsNullOrWhiteSpace(_model.UserName) || string.IsNullOrWhiteSpace(_model.Password))
+        {
+            _error = "Kullanıcı adı ve şifre zorunludur.";
+            return;
+        }
+        _isSubmitting = true;
+        try
+        {
+            var token = await LoginApi.LoginAsync(_model.UserName, _model.Password);
+            if (!string.IsNullOrWhiteSpace(token))
+            {
+                if (AuthState is EmployeeCrm.Client.Services.Auth.JwtAuthStateProvider provider)
+                {
+                    await provider.SetTokenAsync(token);
+                }
+                else
+                {
+                    await JS.InvokeVoidAsync("localStorage.setItem", "auth.token", token);
+                }
+                Nav.NavigateTo("/dashboard", forceLoad: true);
+                return;
+            }
+            _error = "Geçersiz kullanıcı adı veya şifre.";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isSubmitting = false;
+            StateHasChanged();
+        }
+    }
+
+    private void TogglePasswordVisibility() => _showPassword = !_showPassword;
+    private void ToggleEditUser() => _editingUserName = !_editingUserName;
+}

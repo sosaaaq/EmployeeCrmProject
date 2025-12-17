@@ -1,0 +1,80 @@
+@page "/departments/{Id:int}"
+@rendermode InteractiveWebAssembly
+@using EmployeeCrm.Shared.Dtos
+@inject EmployeeCrm.Client.Services.Api.EmployeesApi EmployeesApi
+@inject EmployeeCrm.Client.Services.Clients.DepartmentClientService DepartmentClient
+
+<PageTitle>Department Details</PageTitle>
+
+<MudContainer Class="mt-4">
+    <MudPaper Class="pa-4" Elevation="2">
+        <MudText Typo="Typo.h6" Class="mb-2">Department: @DepartmentName</MudText>
+        <div class="d-flex justify-space-between align-center mb-4">
+            <MudText Typo="Typo.subtitle2">Employees</MudText>
+            <MudButton Variant="Variant.Filled" Color="Color.Success" Size="Size.Medium" StartIcon="@Icons.Material.Filled.FileDownload" Href="@ExportUrl" Target="_blank">Export</MudButton>
+        </div>
+
+        @if (_isLoading)
+        {
+            <MudProgressCircular Indeterminate Color="Color.Primary" />
+        }
+        else if (_employees.Count == 0)
+        {
+            <MudText Color="Color.Secondary">No employees in this department.</MudText>
+        }
+        else
+        {
+            <MudTable Items="_employees">
+                <HeaderContent>
+                    <MudTh>Name</MudTh>
+                    <MudTh>Title</MudTh>
+                    <MudTh>Hire Date</MudTh>
+                    <MudTh>Status</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Name">@context.FirstName @context.LastName</MudTd>
+                    <MudTd DataLabel="Title">@context.EmpTitle</MudTd>
+                    <MudTd DataLabel="Hire Date">@context.HireDate.ToString("dd.MM.yyyy")</MudTd>
+                    <MudTd DataLabel="Status">@(context.IsActive ? "Active" : "Inactive")</MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </MudPaper>
+</MudContainer>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private string DepartmentName = string.Empty;
+    private List<EmployeeListDto> _employees = new();
+    private bool _isLoading = true;
+    private string ExportUrl => EmployeesApi.GetExportUrl(
+        search: null,
+        page: 1,
+        pageSize: 1000,
+        departmentId: Id,
+        isActive: null,
+        hireDateFrom: null,
+        hireDateTo: null);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _isLoading = true;
+        var dep = await DepartmentClient.GetAsync(Id);
+        DepartmentName = dep?.Name ?? $"Department #{Id}";
+
+        var result = await EmployeesApi.GetAsync(
+            search: null,
+            departmentId: Id,
+            isActive: null,
+            hireDateFrom: null,
+            hireDateTo: null,
+            page: 1,
+            pageSize: 1000);
+
+        _employees = result?.Items?.ToList() ?? new List<EmployeeListDto>();
+        _isLoading = false;
+    }
+}
+
+

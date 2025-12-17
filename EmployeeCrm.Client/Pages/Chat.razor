@@ -1,0 +1,94 @@
+@page "/chat"
+@using EmployeeCrm.Client.Services.Api
+@using EmployeeCrm.Shared.Dtos
+@inject ChatApi Chatt
+
+<MudPaper Class="pa-4">
+    <MudText Typo="Typo.h5" Class="mb-3">Chatbot</MudText>
+
+    <div class="mb-3">
+        @foreach (var m in _messages)
+        {
+            if (m.IsUser)
+            {
+                <div class="d-flex justify-end mb-2">
+                    <MudPaper Class="pa-2 mr-2" Elevation="1" Style="background-color: var(--mud-palette-primary); color: var(--mud-palette-primary-text); border-radius:16px; max-width:70%; white-space: pre-wrap;">@m.Text</MudPaper>
+                    <MudAvatar><MudIcon Icon="@Icons.Material.Filled.Person" Color="Color.Primary" /></MudAvatar>
+                </div>
+            }
+            else
+            {
+                <div class="d-flex justify-start mb-2">
+                    <MudAvatar Class="mr-2"><MudIcon Icon="@Icons.Material.Filled.SmartToy" /></MudAvatar> 
+                    <div>
+                        <MudPaper Class="pa-2" Elevation="1" Style="border-radius:16px; max-width:70%; white-space: pre-wrap;">@m.Text</MudPaper>
+                        @if (!string.IsNullOrWhiteSpace(m.Provider) || !string.IsNullOrWhiteSpace(m.Intent))
+                        {
+                            <MudText Class="mt-1 text-secondary" Typo="Typo.caption">@m.Provider @m.Intent</MudText>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudAlert Severity="Severity.Error" Class="mt-2">@_error</MudAlert>
+    }
+
+    <MudTextField @bind-Value="_message" Label="Mesajınızı yazın" Variant="Variant.Outlined" FullWidth="true" Immediate="true" Lines="2" OnKeyDown="HandleKey" />
+    <MudButton OnClick="SendAsync" Disabled="_sending || string.IsNullOrWhiteSpace(_message)" Class="mt-2" Color="Color.Primary" Variant="Variant.Filled">Gönder</MudButton>
+
+</MudPaper>
+
+@code {
+    private string _message = string.Empty;
+    private string? _error;
+    private bool _sending;
+    private readonly List<ChatItem> _messages = new();
+
+    private async Task SendAsync()
+    {
+        _sending = true;
+        _error = null;
+        try
+        {
+            var userText = _message;
+            _message = string.Empty;
+            if (!string.IsNullOrWhiteSpace(userText))
+            {
+                _messages.Add(new ChatItem { Text = userText, IsUser = true });
+            }
+            StateHasChanged();
+            var resp = await Chatt.AskAsync(userText);
+            _messages.Add(new ChatItem { Text = resp?.Answer ?? "", IsUser = false, Provider = resp?.Provider, Intent = resp?.Intent });
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    private async Task HandleKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !e.ShiftKey && !_sending && !string.IsNullOrWhiteSpace(_message))
+        {
+            await SendAsync();
+        }
+    }
+
+    private sealed class ChatItem
+    {
+        public string Text { get; set; } = string.Empty;
+        public bool IsUser { get; set; }
+        public string? Provider { get; set; }
+        public string? Intent { get; set; }
+    }
+}
+
+

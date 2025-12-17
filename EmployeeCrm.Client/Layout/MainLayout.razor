@@ -1,0 +1,76 @@
+﻿@using MudBlazor
+@inherits LayoutComponentBase
+@inject NavigationManager Nav
+@inject NavigationManager Nav
+<MudThemeProvider @bind-IsDarkMode="@_isDarkMode" Theme="MyCustomTheme" />
+<MudDialogProvider />
+<MudSnackbarProvider />
+<MudPopoverProvider />
+<MudLayout>
+   
+    
+        <MudAppBar Style="background-color:#536a8f">
+
+        
+            <MudIconButton Variant="Variant.Filled"
+                           Icon="@Icons.Material.Filled.Menu"
+                           Color="Color.Inherit"
+                           Edge="Edge.Start"
+                           OnClick="@ToggleDrawer"
+                           Size="Size.Large"> </MudIconButton>
+            <MudSpacer />
+            <MudIconButton Variant="Variant.Filled"
+                           Icon="@(_isDarkMode ? Icons.Material.Filled.WbSunny : Icons.Material.Filled.DarkMode)"
+                           Color="Color.Inherit"
+                           OnClick="@ToggleDarkMode"
+                           Size="Size.Medium" />
+        </MudAppBar>
+        <MudDrawer @bind-Open="@_drawerOpen" Elevation="2" Width="240px">
+            <NavMenu />
+        </MudDrawer>
+    
+
+    <MudMainContent Class="pt-16 px-16">
+        <MudContainer Class="mt-6">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+
+
+</MudLayout>
+
+
+@code {
+    private bool _drawerOpen = false;
+    void ToggleDrawer()
+    {
+        _drawerOpen = !_drawerOpen;
+    }
+    protected override void OnInitialized()
+    {
+        _drawerOpen = false;
+    }
+    private bool _isDarkMode;
+
+    void ToggleDarkMode()
+    {
+        _isDarkMode = !_isDarkMode;
+    }
+
+    MudTheme MyCustomTheme = new MudTheme()
+    {
+        PaletteLight = new PaletteLight()
+        {
+            Primary = Colors.DeepPurple.Darken2,
+            Secondary = Colors.Green.Accent4,
+            AppbarBackground = Colors.BlueGray.Darken3,
+
+        },
+        PaletteDark = new PaletteDark()
+        {
+            Primary = Colors.Blue.Darken4,
+            Secondary = Colors.Green.Accent4,
+            AppbarBackground = Colors.Gray.Darken3,
+        },
+    };
+}

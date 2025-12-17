@@ -1,0 +1,77 @@
+﻿@inject IJSRuntime JS
+@inject NavigationManager Nav
+@inject HttpClient Http
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthState
+
+<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">EmployeeCrm</a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="flex-column">
+        <div class="nav-item px-3">
+            <MudNavLink Icon="@Icons.Material.Filled.Dashboard" IconColor="Color.Inherit" Class="nav-link" Href="/dashboard" Match="NavLinkMatch.All">
+                 Dashboard
+            </MudNavLink>
+        </div>
+
+
+        <div class="nav-item px-3">
+           
+            <MudNavLink Icon="@Icons.Material.Filled.People" IconColor="Color.Inherit" Class="nav-link " Href="/employees">
+             Employees
+            </MudNavLink>
+            <MudNavLink Icon="@Icons.Material.Filled.Diversity1" IconColor="Color.Inherit" Class="nav-link" Href="/departments">Departments</MudNavLink>
+        </div>
+        <div class="nav-item px-3">
+            <MudNavLink Icon="@Icons.Material.Filled.SmartToy" IconColor="Color.Inherit" Class="nav-link" Href="/chat">Chatbot</MudNavLink>
+        </div>
+          <div class="nav-item px-3">
+        <MudNavLink Href="/reports" Icon="@Icons.Material.Filled.Assessment" IconColor="Color.Primary" Class="nav-link">Raporlar</MudNavLink>
+        </div>
+        <div class="nav-item px-3">
+            <MudNavLink Icon="@Icons.Material.Filled.CalendarMonth" Href="/calendar" Class="nav-link"  IconColor="Color.Inherit">
+                Takvim
+            </MudNavLink>
+        </div>
+        <MudStack Direction="Column" Class="h-100">
+            <!-- Menü itemleri -->
+            <MudSpacer /> <!-- arayı doldurur -->
+            <MudButton Class="logout-btn mud-button-root"
+                       Variant="Variant.Outlined"
+                       Color="Color.Surface"
+                       StartIcon="@Icons.Material.Filled.Logout"
+                       Style="color: red; border-color: white; justify-content:flex-start; width:100%; text-align:left;"
+                       OnClick="OnLogoutAsync">
+                Çıkış Yap
+            </MudButton>
+        </MudStack>
+    </nav>
+</div>
+
+@code {
+    private async Task OnLogoutAsync()
+    {
+        try
+        {
+            if (AuthState is EmployeeCrm.Client.Services.Auth.JwtAuthStateProvider provider)
+            {
+                await provider.SetTokenAsync(null);
+            }
+            else
+            {
+                await JS.InvokeVoidAsync("localStorage.removeItem", "auth.token");
+            }
+            try { await Http.PostAsync("api/v1/login/logout", null); } catch { }
+        }
+        finally
+        {
+            Nav.NavigateTo("/login", forceLoad: true);
+        }
+    }
+}

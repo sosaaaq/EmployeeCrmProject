@@ -1,0 +1,40 @@
+﻿@page "/departmentscreate"
+@rendermode InteractiveWebAssembly
+@using EmployeeCrm.Shared.Dtos
+@inject EmployeeCrm.Client.Services.Clients.DepartmentClientService departments
+@inject NavigationManager Navigation
+
+<PageTitle>Create Department</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-4">
+	<MudPaper Class="pa-4" Elevation="2">
+		<MudText Typo="Typo.h5" Class="mb-4">Create Department</MudText>
+		<MudForm @ref="_form" Model="_model" OnValidSubmit="OnSubmitAsync">
+			<MudTextField @bind-Value="_model.Name" Label="Name" Required="true" />
+			<MudCheckBox T="bool" @bind-Checked="_model.IsActive" Label="Active" />
+			<MudStack Row Class="mt-4">
+				<MudButton OnClick="OnSubmitAsync" Color="Color.Primary" Variant="Variant.Filled">Create</MudButton>
+				<MudButton Variant="Variant.Text" Href="/departments">Cancel</MudButton>
+			</MudStack>
+		</MudForm>
+	</MudPaper>
+</MudContainer>
+
+@code {
+	private MudForm? _form;
+	private DepartmentCreateUpdateDto _model = new()
+	{
+		IsActive = true
+	};
+
+	private async Task OnSubmitAsync()
+	{
+		var ok = await departments.CreateAsync(_model);
+		if (ok)
+		{
+			Navigation.NavigateTo("/departments");
+		}
+	}
+}
+
+

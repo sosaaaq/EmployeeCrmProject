@@ -1,0 +1,90 @@
+﻿@page "/departments"
+@rendermode InteractiveWebAssembly
+@using EmployeeCrm.Shared.Dtos
+@using EmployeeCrm.Client.Services.Clients
+@using MudBlazor
+@inject DepartmentClientService department
+@inject ISnackbar Snackbar
+@inject NavigationManager Nav
+
+<MudPaper Class="pa-4">
+	<div class="d-flex justify-space-between align-center mb-4">
+	<MudText Class="mb-4" Typo="Typo.h5">Departments</MudText>
+	<MudButton Variant="Variant.Filled" Color="Color.Primary" startIcon="@Icons.Material.Filled.Diversity1" Href="/departmentscreate" >Add</MudButton>
+	</div>
+	<MudStack Row="true" Spacing="2" Class="mb-4">
+		
+		<MudTextField @bind-Value="_search" Placeholder="Search departments.." Immediate="true" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+		
+		<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ReloadAsync">Search</MudButton>
+	</MudStack>
+
+	@if (_items.Any())
+	{
+		<MudDataGrid Items="@_items" Bordered="true" RowClick="@((MudBlazor.DataGridRowClickEventArgs<DepartmentListItem> e) => OnRowClick(e))">
+		<Columns>
+			
+				<PropertyColumn Property="x=> x.Name" />
+
+		
+		<TemplateColumn Title="Actions">
+			<CellTemplate Context="ctx">
+				<MudStack Row Spacing="1">
+							<MudButton Size="@Size.Small" Variant="@Variant.Outlined" Color="@Color.Primary" Href="@($"/departments/{ctx.Item.Id}/edit")">Edit</MudButton>
+							<MudButton Size="@Size.Small" Variant="@Variant.Filled" Color="@Color.Error" OnClick="@(async () => await DeleteItem(ctx.Item.Id))">Delete</MudButton>
+				</MudStack>
+			</CellTemplate>
+		</TemplateColumn>
+		</Columns>
+		</MudDataGrid>
+	}
+	else
+	{
+		<MudText Typo="Typo.body1" Class="text-center pa-4" Style="color:#666;">
+			<span>No departments found.</span>
+		</MudText>
+	}
+</MudPaper>
+
+@code {
+	private string _search = string.Empty;
+
+	private bool IsActive = false;
+	private List<DepartmentListItem> _items = new();
+
+	protected override async Task OnInitializedAsync()
+	{
+		await LoadAsync(_search);
+	}
+
+	private async Task ReloadAsync()
+	{
+		await LoadAsync(_search);
+	}
+
+	private async Task LoadAsync( string search,CancellationToken ct = default)
+	{
+		bool? isActive = IsActive ? true : (bool?)null;
+		var src = string.IsNullOrWhiteSpace(search) ? null : _search;
+		_items = await department.ListAsync(src, isActive, ct);
+		StateHasChanged();
+	}
+	private async Task DeleteItem(int id)
+	{
+		var deleted = await department.DeleteAsync(id);
+		if (deleted)
+		{
+			await LoadAsync(_search);
+		}
+		else
+		{
+			Snackbar.Add("Department silinemedi. İlişkili çalışanlar olabilir.", Severity.Error);
+		}
+
+	}
+
+	private void OnRowClick(MudBlazor.DataGridRowClickEventArgs<DepartmentListItem> args)
+	{
+		Nav.NavigateTo($"/departments/{args.Item.Id}");
+	}
+}

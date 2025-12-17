@@ -1,0 +1,220 @@
+﻿@page "/calendar"
+@using EmployeeCrm.Client.Services.Clients
+@using EmployeeCrm.Shared.Dtos
+@using System.Text.Json
+@using System.Linq
+@using MudBlazor
+
+        <div class="calendar-container">
+        <MudGrid Class="mb-2" AlignItems="Center">
+            <MudItem xs="4" Class="d-flex justify-start">
+                <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" OnClick="PrevMonth" />
+            </MudItem>
+            <MudItem xs="4" Class="d-flex justify-center">
+                <MudText Typo="Typo.h5">@CurrentMonthName @CurrentYear</MudText>
+            </MudItem>
+            <MudItem xs="4" Class="d-flex justify-end">
+                <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" OnClick="NextMonth" />
+            </MudItem>
+        </MudGrid>
+
+        <div class="calendar-grid mb-2">
+            @foreach (var day in DayNames)
+            {
+                <div class="day-name text-center">@day</div>
+            }
+        </div>
+
+        <div class="calendar-grid">
+            @for (int i = 0; i < LeadingBlankDays; i++)
+            {
+                <div></div>
+            }
+            @for (int i = 1; i <= DaysInMonth; i++)
+            {
+                var dayNumber = i;
+                var date = new DateTime(_currentMonth.Year, _currentMonth.Month, dayNumber);
+                var isToday = date.Date == DateTime.Today;
+                var items = AllEvents.Where(e => e.Date.Date == date.Date).OrderBy(e => e.IsBirthday ? 0 : 1).ToList();
+
+                <div class="calendar-day">
+                    <div class="day-inner @(isToday ? "is-today" : null)" @onclick="() => OpenNoteDialog(date)">
+                        <MudText Typo="Typo.subtitle2">@dayNumber</MudText>
+
+                        @foreach (var ev in items)
+                        {
+                            if (ev.IsBirthday)
+                            {
+                                <MudChip T="string" Color="Color.Secondary" Variant="Variant.Filled" Size="Size.Small" Class="mb-1 w-full note-chip">
+                                    @ev.Title
+                                </MudChip>
+                            }
+                            else
+                            {
+                                <MudChip T="string" Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small" Class="mb-1 w-full note-chip" Closeable="true" OnClose="@(() => RemoveNote(ev))">
+                                    @ev.Title
+                                </MudChip>
+                            }
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <MudDivider Class="my-4" />
+        <MudText Typo="Typo.h6">Bu ayın yaklaşan doğum günleri</MudText>
+        <MudList T="CalendarEvent" Dense="true">
+            @if (UpcomingBirthdays.Count == 0)
+            {
+                <MudListItem T="CalendarEvent">Bu ay için doğum günü bulunmuyor.</MudListItem>
+            }
+            else
+            {
+                @foreach (var b in UpcomingBirthdays)
+                {
+                    <MudListItem T="CalendarEvent">
+                        <MudIcon Icon="@Icons.Material.Filled.Cake" Color="Color.Tertiary" />
+                        <MudText>
+                            <div>@b.Title</div>
+                            <div class="text-secondary">@b.Date.ToString("dd MMMM")</div>
+                        </MudText>
+                    </MudListItem>
+                }
+            }
+        </MudList>
+        </div>
+
+@code {
+    private static readonly string[] DayNames = new[] { "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz" };
+    private const DayOfWeek WeekStart = DayOfWeek.Monday;
+
+    private DateTime _currentMonth = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+    private int DaysInMonth => DateTime.DaysInMonth(_currentMonth.Year, _currentMonth.Month);
+    private string CurrentMonthName => _currentMonth.ToString("MMMM");
+    private int CurrentYear => _currentMonth.Year;
+
+    // Pazartesi başlangıçlı hizalama: boş hücre sayısı
+    private int LeadingBlankDays
+        => (7 + (int)new DateTime(_currentMonth.Year, _currentMonth.Month, 1).DayOfWeek - (int)WeekStart) % 7;
+
+    private readonly List<CalendarEvent> _customNotes = new();
+    private readonly List<CalendarEvent> _birthdayEvents = new();
+    private List<CalendarEvent> AllEvents => _customNotes.Concat(_birthdayEvents).ToList();
+
+    private DateTime _selectedDate = DateTime.Today;
+    private string _newNote = string.Empty;
+
+    private IReadOnlyList<EmployeeListDto> _employees = Array.Empty<EmployeeListDto>();
+    [Inject] private EmployeesClient Employees { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    private const string StorageKey = "calendar.customNotes";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var page = await Employees.LoadPageAsync(1, 1000);
+        _employees = page.Items;
+        RegenerateBirthdayEvents();
+        await LoadNotesAsync();
+    }
+
+    private void PrevMonth()
+    {
+        _currentMonth = _currentMonth.AddMonths(-1);
+        RegenerateBirthdayEvents();
+    }
+
+    private void NextMonth()
+    {
+        _currentMonth = _currentMonth.AddMonths(1);
+        RegenerateBirthdayEvents();
+    }
+
+    [Inject] private IDialogService DialogService { get; set; } = default!;
+
+    private async Task OpenNoteDialog(DateTime date)
+    {
+        _selectedDate = date.Date;
+        var parameters = new DialogParameters
+        {
+            [nameof(NoteDialog.SelectedDate)] = _selectedDate,
+            [nameof(NoteDialog.Note)] = string.Empty
+        };
+        var options = new DialogOptions
+        {
+            CloseButton = true,
+            MaxWidth = MaxWidth.Small,
+            FullWidth = true
+        };
+        var dialog = DialogService.Show<NoteDialog>("Not Ekle", parameters, options);
+        if (dialog is null) return;
+        var result = await dialog.Result;
+        if (result is null) return;
+        if (result is { Canceled: false, Data: string noteText } && !string.IsNullOrWhiteSpace(noteText))
+        {
+            _customNotes.Add(new CalendarEvent { Date = _selectedDate, Title = noteText.Trim(), IsBirthday = false });
+            await PersistNotesAsync();
+            StateHasChanged();
+        }
+    }
+    private async Task RemoveNote(CalendarEvent ev)
+    {
+        if (ev.IsBirthday) return;
+        _customNotes.Remove(ev);
+        await PersistNotesAsync();
+    }
+    private void RegenerateBirthdayEvents()
+    {
+        _birthdayEvents.Clear();
+        if (_employees.Count == 0) return;
+
+        foreach (var e in _employees)
+        {
+            if (e.BirthDate is null) continue;
+            var birth = e.BirthDate.Value;
+            int day = birth.Day, month = birth.Month;
+            if (month == 2 && day == 29 && !DateTime.IsLeapYear(_currentMonth.Year)) day = 28;
+
+            if (month == _currentMonth.Month)
+            {
+                var date = new DateTime(_currentMonth.Year, month, day);
+                _birthdayEvents.Add(new CalendarEvent { Date = date, Title = $"🎂 {e.FirstName} {e.LastName} doğum günü", IsBirthday = true });
+            }
+        }
+    }
+    private List<CalendarEvent> UpcomingBirthdays => _birthdayEvents
+        .Where(b => b.Date.Month == _currentMonth.Month && b.Date.Year == _currentMonth.Year)
+        .OrderBy(b => b.Date.Day)
+        .ToList();
+
+    private async Task LoadNotesAsync()
+    {
+        try
+        {
+            var json = await JS.InvokeAsync<string>("localStorage.getItem", StorageKey);
+            if (!string.IsNullOrWhiteSpace(json))
+            {
+                var items = JsonSerializer.Deserialize<List<CalendarEvent>>(json) ?? new();
+                _customNotes.Clear();
+                _customNotes.AddRange(items.Where(i => !i.IsBirthday));
+            }
+        }
+        catch { }
+    }
+
+    private async Task PersistNotesAsync()
+    {
+        try
+        {
+            var json = JsonSerializer.Serialize(_customNotes);
+            await JS.InvokeVoidAsync("localStorage.setItem", StorageKey, json);
+        }
+        catch { }
+    }
+
+    public class CalendarEvent
+    {
+        public DateTime Date { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public bool IsBirthday { get; set; }
+    }
+}

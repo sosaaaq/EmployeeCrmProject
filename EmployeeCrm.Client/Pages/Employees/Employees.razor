@@ -1,0 +1,125 @@
+﻿
+@page "/employees"
+@rendermode InteractiveWebAssembly
+@using EmployeeCrm.Shared.Dtos;
+@using EmployeeCrm.Client.Services
+@using MudBlazor
+@using EmployeeCrm.Client.Services.Clients
+@inject EmployeesClient employees
+@inject NavigationManager Navigation
+
+<PageTitle>Employees</PageTitle>
+
+
+ 
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-4" >
+	<MudPaper Class="pa-4" Elevation="2" >
+		<div class="d-flex justify-space-between align-center mb-4">
+			<MudText Typo="Typo.h5">Employees</MudText>
+			<MudButton Variant="Variant.Filled" Color="Color.Primary"  Size="Size.Medium" StartIcon="@Icons.Material.Filled.PersonAdd" Href="/employeescreate">
+			Add</MudButton>
+			<MudButton Variant="Variant.Filled" Color="Color.Success" Size="Size.Medium" StartIcon="@Icons.Material.Filled.FileDownload"   Href="@ExportUrl" Target="_blank">Export</MudButton>
+		</div>
+		<MudStack Row="true" Spacing="2" Class="mb-4">
+		<MudTextField @bind-Value="_search"
+					Placeholder="Search Employees.."
+					Adornment="Adornment.Start"
+					AdornmentIcon="@Icons.Material.Filled.Search"
+					Class="mb-4" />
+		
+		<MudButton Class="mb-4" Variant="Variant.Filled" Color="Color.Primary" OnClick="LoadServerPageAsync">Search</MudButton>
+		</MudStack>
+		@if (employees.IsLoading)
+		{
+			<MudProgressCircular Indeterminate="true" Color="Color.Primary" Class="ma-4" />
+		}
+		else
+		{
+			<MudDataGrid RowClick="@((MudBlazor.DataGridRowClickEventArgs<EmployeeListDto> e) => OnRowClick(e))" Items="@_items" Bordered="true" Filterable="true" FilterMode="@_filterMode" FilterCaseSensitivity="@_caseSensitivity">
+    <Columns >
+        <PropertyColumn Property="x => x.Id" Title="Id" Width="80px" FlexGrow="0" />
+        <PropertyColumn Property="x => x.FirstName + x.LastName"  Title="Name" Width="200px" />
+        <PropertyColumn Property="x => x.DepartmentName" Title="Department" Width="150px" />
+        <PropertyColumn Property="x => x.EmpTitle" Title="Title" />
+		<PropertyColumn Property="x => x.Gender" Title="Gender" Style="width:100px;" FlexGrow="0" Filterable="false" />
+		<PropertyColumn Property="x => x.HireDate" Format="dd.MM.yyyy" Title="Hire Date" Width="140px" Filterable="false" />
+		<PropertyColumn Property="x => x.IsActive" Title="Active" Width="140px" Filterable="false" />
+
+        <TemplateColumn Title="Actions" Width="120px" FlexGrow="0">
+            <CellTemplate Context="ctx">
+                <MudStack Row Spacing="1">
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="@Size.Small" Variant="@Variant.Filled" Color="@Color.Primary"
+                               Href="@($"/employees/{ctx.Item.Id}/edit")" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="@Size.Small" Variant="@Variant.Filled" Color="@Color.Error"
+                               OnClick="@(async () => await DeleteItem(ctx.Item.Id))" />
+                </MudStack>
+            </CellTemplate>
+        </TemplateColumn>
+    </Columns>
+</MudDataGrid>
+			@if (!_items.Any())
+			{
+				<MudText Typo="Typo.body1" Class="text-center pa-4" Style="color:#666;">
+					<span>No employees found.</span>
+				</MudText>
+			}
+			<div class="d-flex justify-center mt-4">
+				<MudPagination Count="@TotalPages"
+						   Selected="@CurrentPage"
+						   SelectedChanged="@OnPageChanged"
+						   Color="Color.Primary"
+						   Size="Size.Medium"
+						   Class="pa-4" />
+			</div>
+		}
+	</MudPaper>
+</MudContainer>
+
+@code {
+	private string _search = string.Empty;
+	public int CurrentPage = 1;
+	public const int PageSize = 20;
+	private int _totalItemCount = 0;
+	private List<EmployeeListDto> _items = new();
+	private bool _firstRenderDone = false;
+	public string searchtext="";
+	DataGridFilterMode _filterMode = DataGridFilterMode.Simple;
+	DataGridFilterCaseSensitivity _caseSensitivity = DataGridFilterCaseSensitivity.Default;
+	  private string ExportUrl => employees.GetExportUrl(_search, CurrentPage, PageSize);
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (!_firstRenderDone)
+		{
+			_firstRenderDone = true;
+			await LoadServerPageAsync();
+		}
+	}
+
+	private async Task LoadServerPageAsync()
+	{
+		var result = await employees.LoadPageAsync(CurrentPage, PageSize, _search);
+		_items = result.Items?.ToList() ?? [];
+		_totalItemCount = result.TotalCount > 0 ? result.TotalCount : _items.Count;
+		StateHasChanged();
+	}
+
+	private async Task OnPageChanged(int page)
+	{
+		CurrentPage = page;
+		await LoadServerPageAsync();
+	}
+
+	private async Task DeleteItem(int id)
+	{
+
+		await employees.DeleteAsync(id);
+		await LoadServerPageAsync();
+	}
+	private void OnRowClick(MudBlazor.DataGridRowClickEventArgs<EmployeeListDto> args)
+	{
+		Navigation.NavigateTo($"/employees/{args.Item.Id}");
+	}
+
+	private int TotalPages => (int)Math.Ceiling(_totalItemCount / (double)PageSize);
+}

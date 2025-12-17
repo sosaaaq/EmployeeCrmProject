@@ -1,0 +1,152 @@
+﻿@page "/employees/{Id:int}/edit"
+@page "/EmployeeEdit/{Id:int}"
+@using EmployeeCrm.Shared.Dtos
+@using EmployeeCrm.Client.Services.Clients
+@using MudBlazor
+@inject EmployeesClient employees
+@inject DepartmentClientService departments
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+@inject EmployeeCrm.Client.Services.Api.DepartmentsApi departmentsApi
+
+<PageTitle>Edit Employee</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="mt-4">
+	<MudPaper Class="pa-4" Elevation="2">
+		<MudText Typo="Typo.h5" Class="mb-4">Edit Employee</MudText>
+
+		@if (_isLoading)
+		{
+			<MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+		}
+		else if (_loadError is not null)
+		{
+			<MudAlert Severity="Severity.Error">@_loadError</MudAlert>
+		}
+		else if (_formModel is not null)
+		{
+			<EditForm Model="_formModel" OnValidSubmit="SaveAsync">
+				<DataAnnotationsValidator />
+				<ValidationSummary />
+
+				<MudGrid>
+					<MudItem xs="12" sm="6">
+						<MudTextField @bind-Value="_formModel.FirstName" Label="First Name" Required="true" />
+					</MudItem>
+					<MudItem xs="12" sm="6">
+						<MudTextField @bind-Value="_formModel.LastName" Label="Last Name" Required="true" />
+					</MudItem>
+
+					<MudItem xs="12" sm="6">
+						<MudTextField @bind-Value="_formModel.Email" Label="Email" Required="true" />
+					</MudItem>
+					<MudItem xs="12" sm="6">
+						<MudTextField @bind-Value="_formModel.Phone" Label="Phone" />
+					</MudItem>
+
+					<MudItem xs="12" sm="6">
+						<MudSelect T="int?" Label="Department" @bind-Value="_formModel.DepartmentId" Clearable="true" ToStringFunc="GetDepartmentName">
+							@foreach (var d in _departments)
+							{
+								<MudSelectItem T="int?" Value="@((int?)d.Id)">@d.Name</MudSelectItem>
+							}
+						</MudSelect>
+					</MudItem>
+					<MudItem xs="12" sm="6">
+						<MudSelect T="EmployeeTitle" @bind-Value="_formModel.EmpTitle" Label="Title" Required="true">
+							@foreach (var t in Enum.GetValues<EmployeeTitle>())
+							{
+								<MudSelectItem Value="@t">@t</MudSelectItem>
+							}
+						</MudSelect>
+					</MudItem>
+
+					<MudItem xs="12" sm="6">
+						<MudSelect T="Gender" Label="Gender" @bind-Value="_formModel.Gender" Required="true">
+							@foreach (var g in Enum.GetValues<Gender>())
+							{
+								<MudSelectItem Value="@g">@g.ToString()</MudSelectItem>
+							}
+						</MudSelect>
+					</MudItem>
+
+					<MudItem xs="12" sm="6">
+						<MudDatePicker @bind-Date="_formModel.HireDate" Label="Hire Date" Required="true" />
+					</MudItem>
+					<MudItem xs="12" sm="6">
+						<MudDatePicker @bind-Date="_formModel.BirthDate" Label="Birth Date" />
+					</MudItem>
+
+					<MudItem xs="12" sm="6">
+						<MudNumericField T="decimal" @bind-Value="_formModel.Salary" Label="Salary" Required="true" Adornment="Adornment.Start" AdornmentText="$" />
+					</MudItem>
+					<MudItem xs="12" sm="6">
+						<MudCheckBox Label="IsActive" @bind-Value="_formModel.IsActive"></MudCheckBox>
+					</MudItem>
+				</MudGrid>
+
+				<MudStack Row Spacing="2" Class="mt-4">
+					<MudButton OnClick="SaveAsync" Color="Color.Primary" Variant="Variant.Filled">Save</MudButton>
+					<MudButton Href="employees" Color="Color.Default" Variant="Variant.Outlined">Cancel</MudButton>
+				</MudStack>
+			</EditForm>
+		}
+	</MudPaper>
+</MudContainer>
+
+@code {
+	[Parameter]
+	public int Id { get; set; }
+
+	private EmployeeDetailItem? _formModel;
+	private List<DepartmentListItem> _departments = new();
+	private bool _isLoading = true;
+	private string? _loadError;
+
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+			var employeeTask = employees.GetAsync(Id);
+			var departmentsTask = departments.ListAsync();
+			
+			await Task.WhenAll(employeeTask, departmentsTask);
+			_formModel = await employeeTask;
+			_departments = await departmentsTask;
+		}
+		catch (Exception ex)
+		{
+			_loadError = $"Veri yüklenirken bir hata oluştu: {ex.Message}";
+			Snackbar.Add(_loadError, Severity.Error);
+		}
+		finally
+		{
+			_isLoading = false;
+		}
+	}
+	
+
+	private async Task SaveAsync()
+	{
+		if (_formModel is null) return;
+		var ok = await employees.UpdateAsync(Id, _formModel);
+		if (ok)
+		{
+			
+			Navigation.NavigateTo("/employees");
+		}
+		else
+		{
+			Snackbar.Add("Update failed.", Severity.Error);
+		}
+	}
+
+	private string GetDepartmentName(int? id)
+	{
+		if (!id.HasValue) return string.Empty;
+		var dep = _departments.FirstOrDefault(d => d.Id == id.Value);
+		return dep?.Name ?? id.Value.ToString();
+	}
+
+	private void Cancel() => Navigation.NavigateTo("/employees");
+}

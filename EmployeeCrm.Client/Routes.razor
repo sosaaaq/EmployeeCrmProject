@@ -1,0 +1,24 @@
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using EmployeeCrm.Client.Pages.Employees
+<CascadingAuthenticationState>
+    <AuthorizeView>
+        <Authorized Context="authState">
+
+            <Router AppAssembly="@typeof(Program).Assembly">
+                <Found Context="routeData">
+                    <RouteView RouteData="@routeData" DefaultLayout="@typeof(EmployeeCrm.Client.Layout.MainLayout)" />
+                    <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+                </Found>
+                <NotFound>
+                    <PageTitle>Sayfa Bulunamadı</PageTitle>
+                    <LayoutView Layout="@typeof(EmployeeCrm.Client.Layout.MainLayout)">
+                        <p role="alert">Üzgünüz, aradığınız sayfa bulunamadı.</p>
+                    </LayoutView>
+                </NotFound>
+            </Router>
+        </Authorized>
+        <NotAuthorized>
+           <Login /> 
+        </NotAuthorized>
+    </AuthorizeView>
+</CascadingAuthenticationState>

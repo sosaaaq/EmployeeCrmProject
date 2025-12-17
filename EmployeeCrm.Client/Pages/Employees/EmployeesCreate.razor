@@ -1,0 +1,75 @@
+@page "/employeescreate"
+@rendermode InteractiveWebAssembly
+@using EmployeeCrm.Shared.Dtos;
+@inject EmployeeCrm.Client.Services.Clients.EmployeesClient employees
+@inject EmployeeCrm.Client.Services.Clients.DepartmentClientService departments
+@inject NavigationManager Navigation
+
+<PageTitle>Create Employee</PageTitle>
+
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="mt-4">
+	<MudPaper Class="pa-4" Elevation="2">
+		<MudText Typo="Typo.h5" Class="mb-4">Create Employee</MudText>
+		<MudForm @ref="_form" Model="_model" OnValidSubmit="OnSubmitAsync">
+			<MudTextField @bind-Value="_model.FirstName" Label="First name" Required="true" />
+			<MudTextField @bind-Value="_model.LastName" Label="Last name" Required="true" />
+			<MudTextField @bind-Value="_model.Email" Label="Email" Required="true" />
+			<MudTextField @bind-Value="_model.Phone" Label="Phone" Required="true" />
+			
+			
+			<MudSelect T="int?" Label="Department" @bind-Value="_model.DepartmentId" Clearable="true">
+				@foreach (var d in _departments)
+				{
+					<MudSelectItem T="int?" Value="@((int?)d.Id)">@d.Name</MudSelectItem>
+				}
+			</MudSelect>
+			<MudSelect T="EmployeeTitle" @bind-Value="_model.EmpTitle" Label="Title" Required="true">
+				@foreach (var t in Enum.GetValues<EmployeeTitle>())
+				{
+					<MudSelectItem Value="@t">@t</MudSelectItem>
+				}
+			</MudSelect>
+			<MudTextField @bind-Value="_model.Salary" Label="Salary" />
+
+			<MudSelect T="Gender" @bind-Value="_model.Gender" Label="Gender" Required="true">
+				@foreach (var g in Enum.GetValues<Gender>())
+				{
+					<MudSelectItem Value="@g">@g</MudSelectItem>
+				}
+			</MudSelect>
+			<MudDatePicker Label="Hire Date" @bind-Date="_model.HireDate" />
+			<MudDatePicker Label="Birth Date" @bind-Date="_model.BirthDate" />
+			<MudCheckBox Label="IsActive" @bind-Value="_model.IsActive" ></MudCheckBox>
+
+			<MudStack Row Class="mt-4">
+				<MudButton OnClick="OnSubmitAsync" Color="Color.Primary" Variant="Variant.Filled">Create</MudButton>
+				<MudButton Variant="Variant.Text" Href="/employees">Cancel</MudButton>
+			</MudStack>
+		</MudForm>
+	</MudPaper>
+</MudContainer>
+
+@code {
+	private MudForm? _form;
+
+	public EmployeeCreateUpdateDto _model = new()
+	{
+		IsActive = true
+	};
+	
+	private List<DepartmentListItem> _departments = new();
+	
+
+	protected override async Task OnInitializedAsync()
+	{
+		_departments = await departments.ListAsync();
+	}
+
+	private async Task OnSubmitAsync()
+	{
+		var employee = await employees.CreateAsync(_model);
+		if (employee)
+		Navigation.NavigateTo("/employees");
+	}
+}

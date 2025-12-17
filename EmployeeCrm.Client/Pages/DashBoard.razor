@@ -1,0 +1,214 @@
+﻿@page "/dashboard"
+@using EmployeeCrm.Shared.Dtos
+@using MudBlazor
+@using EmployeeCrm.Client.Services.Clients
+
+
+@inject EmployeesClient Employees
+
+        <MudPaper Class="pa-4 mb-4">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Spacing="2">
+                <MudText Typo="Typo.h4">Dashboard</MudText>
+        <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                    <MudTextField @bind-Value="_search"
+                                  Placeholder="Search employees..."
+                                  Adornment="Adornment.Start"
+                                  AdornmentIcon="@Icons.Material.Filled.Search"
+                                  Dense="true"
+                                  Style="min-width:260px;" />
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Search" OnClick="ReloadAllAsync">Search</MudButton>
+                </MudStack>
+            </MudStack>
+        </MudPaper>
+
+       
+
+        <MudGrid Class="mb-4" GutterSize="3">
+            <MudItem xs="12" md="4">
+                <MudPaper Class="pa-4 d-flex justify-space-between align-center">
+                    <MudStack>
+                        <MudText Typo="Typo.overline">Total Employees</MudText>
+                        <MudText Typo="Typo.h5">@_totalEmployees</MudText>
+                    </MudStack>
+                    <MudIcon Icon="@Icons.Material.Filled.Group" Color="Color.Primary" Size="Size.Large" />
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudPaper Class="pa-4 d-flex justify-space-between align-center">
+                    <MudStack>
+                        <MudText Typo="Typo.overline">Departments</MudText>
+                        <MudText Typo="Typo.h5">@_departmentCount</MudText>
+                    </MudStack>
+                    <MudIcon Icon="@Icons.Material.Filled.Apartment" Color="Color.Secondary" Size="Size.Large" />
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudPaper Class="pa-4 d-flex justify-space-between align-center">
+                    <MudStack>
+                        <MudText Typo="Typo.overline">Female %</MudText>
+                        <MudText Typo="Typo.h5">@_femalePercent.ToString("0.0")%</MudText>
+                    </MudStack>
+                    <MudIcon Icon="@Icons.Material.Filled.PieChart" Color="Color.Tertiary" Size="Size.Large" />
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+
+        <MudGrid GutterSize="3">
+            <MudItem xs="12" md="6">
+                <MudPaper Class="pa-4" Style="height:460px; display:flex; flex-direction:column;">
+                    <MudText Typo="Typo.h5">Employee Gender Distribution</MudText>
+                    <MudChart ChartType="ChartType.Donut"
+                              InputLabels="_labels"
+                              InputData="_data"
+                              Width="100%"
+                              Height="320px"
+                              Style="flex:1;">
+                        <CustomGraphics>
+                            <text class="donut-inner-text" x="50%" y="35%" dominant-baseline="middle" text-anchor="middle" fill="black" font-family="Helvetica" font-size="20">Total</text>
+                            <text class="donut-inner-text" x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="black" font-family="Helvetica" font-size="50">@_data.Sum().ToString()</text>
+                        </CustomGraphics>
+                    </MudChart>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" md="6">
+                <MudPaper Class="pa-4" Style="height:460px; display:flex; flex-direction:column;">
+                    <MudText Typo="Typo.h5">Employee Department Distribution</MudText>
+                    <MudChart ChartType="ChartType.Donut"
+                              InputLabels="_deptLabels"
+                              InputData="_deptData"
+                              Width="100%"
+                              Height="320px"
+                              Style="flex:1;" />
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+
+@code {
+
+    private string _search = string.Empty;
+    public int CurrentPage = 1;
+    public const int PageSize = 20;
+    private List<EmployeeListDto> _items = new();
+    private string[] _labels = { "Male", "Female", "Unknown" };
+    private double[] _data = { 0, 0, 0 };
+    private string[] _deptLabels = Array.Empty<string>();
+    private double[] _deptData = Array.Empty<double>();
+    private bool _loading = false;
+    private string? _error = null;
+    private int _totalEmployees = 0;
+    private int _departmentCount = 0;
+    private int _maleCount = 0, _femaleCount = 0, _unknownCount = 0;
+    private double _femalePercent = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        await ReloadAllAsync();
+    }
+
+    private async Task ReloadAllAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            var counts = await LoadGenderCountsAsync();
+            _maleCount = counts.male;
+            _femaleCount = counts.female;
+            _unknownCount = counts.unknown;
+            _data = new[] { (double)_maleCount, (double)_femaleCount, (double)_unknownCount };
+            _totalEmployees = _maleCount + _femaleCount + _unknownCount;
+
+            var dept = await LoadDepartmentCountsAsync();
+            _deptData = dept.values;
+            _deptLabels = dept.labels;
+            _departmentCount = _deptLabels.Length;
+
+            _femalePercent = _totalEmployees > 0 ? Math.Round(100d * _femaleCount / _totalEmployees, 1) : 0;
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+            _data = new double[] { 0, 0, 0 };
+            _deptData = Array.Empty<double>();
+            _deptLabels = Array.Empty<string>();
+            _totalEmployees = 0;
+            _departmentCount = 0;
+            _femalePercent = 0;
+        }
+        finally
+        {
+            _loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task<(int male, int female, int unknown)> LoadGenderCountsAsync()
+    {
+        int male = 0, female = 0, unknown = 0;
+        int page = 1;
+        const int pageSize = 200; // makul bir sayfa boyutu
+
+        while (true)
+        {
+            var result = await Employees.LoadPageAsync(page, pageSize, _search);
+            var items = (result.Items ?? new List<EmployeeListDto>());
+
+            
+            male += items.Count(e => e.Gender == Gender.Male);
+            female += items.Count(e => e.Gender == Gender.Female);
+            unknown += items.Count(e => e.Gender == Gender.Unknown);
+
+            if (items.Count < pageSize)
+                break; 
+
+            page++;
+        }
+
+        return (male, female, unknown);
+    }
+
+    private async Task<(double[] values, string[] labels)> LoadDepartmentCountsAsync()
+    {
+        var nameToCount = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        int page = 1;
+        const int pageSize = 200;
+
+        while (true)
+        {
+            var result = await Employees.LoadPageAsync(page, pageSize, _search);
+            var items = _items = result.Items?.ToList() ?? new List<EmployeeListDto>();
+
+            foreach (var e in items)
+            {
+                var name = string.IsNullOrWhiteSpace(e.DepartmentName) ? "Unassigned" : e.DepartmentName;
+                if (!nameToCount.TryAdd(name, 1))
+                    nameToCount[name]++;
+            }
+
+            if (items.Count < pageSize)
+                break;
+            page++;
+        }
+
+        if (nameToCount.Count == 0)
+            return (Array.Empty<double>(), Array.Empty<string>());
+
+        var total = nameToCount.Values.Sum();
+        if (total == 0)
+            return (Array.Empty<double>(), Array.Empty<string>());
+
+        var ordered = nameToCount.OrderByDescending(kv => kv.Value).ToList();
+        var values = ordered.Select(kv => (double)kv.Value).ToArray();
+        var labels = ordered
+            .Select(kv =>
+            {
+                var pct = Math.Round(kv.Value * 100d / total, 1);
+                return $"{kv.Key} ({kv.Value}, {pct}%)";
+            })
+            .ToArray();
+
+        return (values, labels);
+}
+}

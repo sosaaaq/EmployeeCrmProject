@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?><sqlb_project><db path="app.db" readonly="0" foreign_keys="1" case_sensitive_like="0" temp_store="0" wal_autocheckpoint="1000" synchronous="2"/><attached/><window><main_tabs open="structure browser pragmas query" current="3"/></window><tab_structure><column_width id="0" width="300"/><column_width id="1" width="0"/><column_width id="2" width="100"/><column_width id="3" width="3824"/><column_width id="4" width="0"/><expanded_item id="0" parent="1"/><expanded_item id="1" parent="1"/><expanded_item id="2" parent="1"/><expanded_item id="3" parent="1"/></tab_structure><tab_browse><table title="Departments" custom_title="0" dock_id="1" table="4,11:mainDepartments"/><dock_state state="000000ff00000000fd00000001000000020000000000000000fc0100000001fb000000160064006f0063006b00420072006f00770073006500310100000000ffffffff0000011300ffffff000000000000000000000004000000040000000800000008fc00000000"/><default_encoding codec=""/><browse_table_settings/></tab_browse><tab_sql><sql name="SQL 1*">INSERT INTO Employees 
+(FirstName, LastName, Email, Phone, EmpTitle, Gender, BirthDate, DepartmentId, HireDate, Salary, IsActive)
+VALUES
+-- Intern
+('Emre', 'Şahin', 'emre.sahin@example.com', '05550000005', 'Intern', 'Male', '2000-05-25', 2, '2024-07-01', 8000, 1),
+
+-- Junior Developer
+('Ali', 'Yılmaz', 'ali.yilmaz@example.com', '05550000001', 'JuniorDevelopper', 'Male', '1998-03-15', 1, '2022-06-01', 18000, 1),
+
+-- Senior Developer
+('Mehmet', 'Demir', 'mehmet.demir@example.com', '05550000002', 'SeniorDevelopper', 'Male', '1990-11-05', 1, '2017-01-15', 32000, 1),
+
+-- Project Manager
+('Burak', 'Koç', 'burak.koc@example.com', '05550000003', 'ProjectManager', 'Male', '1987-02-18', 1, '2015-11-11', 35000, 1),
+
+-- Product Manager
+('Merve', 'Aydın', 'merve.aydin@example.com', '05550000004', 'ProductManager', 'Female', '1994-06-30', 2, '2020-03-03', 28000, 1),
+
+-- HR
+('Ayşe', 'Kara', 'ayse.kara@example.com', '05550000006', 'Hr', 'Female', '1992-07-20', 2, '2019-04-10', 20000, 1),
+
+-- Data Analyst
+('Can', 'Kurt', 'can.kurt@example.com', '05550000007', 'DataAnalysist', 'Male', '1993-10-10', 3, '2018-08-20', 24000, 1),
+
+-- UI Designer
+('Elif', 'Güneş', 'elif.gunes@example.com', '05550000008', 'UIDesigner', 'Female', '1996-12-08', 3, '2022-09-05', 21000, 1),
+
+-- Senior Developer (2. kayıt)
+('Kerem', 'Arslan', 'kerem.arslan@example.com', '05550000009', 'SeniorDevelopper', 'Male', '1989-01-22', 1, '2016-05-17', 34000, 1),
+
+-- Junior Developer (2. kayıt)
+('Zeynep', 'Çelik', 'zeynep.celik@example.com', '05550000010', 'JuniorDevelopper', 'Female', '1997-09-12', 1, '2021-02-01', 17500, 1);</sql><sql name="SQL 2*">INSERT INTO Employees 
+(FirstName, LastName, Email, Phone, EmpTitle, Gender, BirthDate, DepartmentId, HireDate, Salary, IsActive)
+VALUES
+('Selin', 'Öztürk', 'selin.ozturk@example.com', '05550000011', 'Intern', 'Female', '2001-04-15', 2, '2024-08-01', 7500, 1),
+('Hakan', 'Yıldız', 'hakan.yildiz@example.com', '05550000012', 'Intern', 'Male', '2000-09-22', 2, '2024-06-20', 7800, 1),
+('Gizem', 'Korkmaz', 'gizem.korkmaz@example.com', '05550000013', 'JuniorDevelopper', 'Female', '1999-01-05', 1, '2022-12-01', 18500, 1),
+('Okan', 'Çetin', 'okan.cetin@example.com', '05550000014', 'JuniorDevelopper', 'Male', '1998-08-08', 1, '2021-10-10', 19000, 1),
+('Berk', 'Sezer', 'berk.sezer@example.com', '05550000015', 'SeniorDevelopper', 'Male', '1988-02-12', 1, '2015-05-01', 36000, 1),
+('Ebru', 'Kaplan', 'ebru.kaplan@example.com', '05550000016', 'SeniorDevelopper', 'Female', '1991-07-25', 1, '2016-09-15', 33000, 1),
+('Deniz', 'Şimşek', 'deniz.simsek@example.com', '05550000017', 'ProjectManager', 'Male', '1985-03-19', 1, '2013-04-01', 37000, 1),
+('Yasemin', 'Taş', 'yasemin.tas@example.com', '05550000018', 'ProjectManager', 'Female', '1989-11-11', 1, '2016-02-18', 34000, 1),
+('Tolga', 'Polat', 'tolga.polat@example.com', '05550000019', 'ProductManager', 'Male', '1992-05-09', 2, '2018-07-07', 29000, 1),
+('Derya', 'Bozkurt', 'derya.bozkurt@example.com', '05550000020', 'ProductManager', 'Female', '1993-08-30', 2, '2019-03-25', 27500, 1),
+('Melis', 'Acar', 'melis.acar@example.com', '05550000021', 'Hr', 'Female', '1990-10-20', 2, '2017-06-15', 21000, 1),
+('Ahmet', 'Çalışkan', 'ahmet.caliskan@example.com', '05550000022', 'Hr', 'Male', '1987-04-18', 2, '2015-08-10', 22000, 1),
+('Seda', 'Güler', 'seda.guler@example.com', '05550000023', 'DataAnalysist', 'Female', '1995-02-28', 3, '2020-05-10', 25000, 1),
+('Kaan', 'Bayrak', 'kaan.bayrak@example.com', '05550000024', 'DataAnalysist', 'Male', '1991-06-14', 3, '2017-09-09', 26500, 1),
+('Aslı', 'Durmaz', 'asli.durmaz@example.com', '05550000025', 'UIDesigner', 'Female', '1996-07-01', 3, '2021-01-01', 21500, 1),
+('Mert', 'Sarı', 'mert.sari@example.com', '05550000026', 'UIDesigner', 'Male', '1994-03-30', 3, '2019-11-11', 22500, 1),
+('Hande', 'Yılmaz', 'hande.yilmaz@example.com', '05550000027', 'Intern', 'Female', '2002-01-20', 2, '2025-01-05', 7200, 1),
+('Umut', 'Erdoğan', 'umut.erdogan@example.com', '05550000028', 'Intern', 'Male', '2001-12-12', 2, '2025-02-01', 7100, 1),
+('Gamze', 'Karaca', 'gamze.karaca@example.com', '05550000029', 'JuniorDevelopper', 'Female', '1998-07-17', 1, '2023-04-04', 18200, 1),
+('Serkan', 'Öz', 'serkan.oz@example.com', '05550000030', 'JuniorDevelopper', 'Male', '1997-09-09', 1, '2022-01-20', 17800, 1),
+('Burcu', 'Sağlam', 'burcu.saglam@example.com', '05550000031', 'SeniorDevelopper', 'Female', '1989-11-23', 1, '2014-06-06', 34500, 1),
+('Halil', 'Ersoy', 'halil.ersoy@example.com', '05550000032', 'SeniorDevelopper', 'Male', '1986-10-15', 1, '2012-03-12', 37000, 1),
+('Cem', 'Yavuz', 'cem.yavuz@example.com', '05550000033', 'ProjectManager', 'Male', '1985-05-11', 1, '2010-08-01', 39000, 1),
+('Aylin', 'Uslu', 'aylin.uslu@example.com', '05550000034', 'ProjectManager', 'Female', '1988-12-28', 1, '2015-01-01', 35500, 1),
+('Volkan', 'Yıldırım', 'volkan.yildirim@example.com', '05550000035', 'ProductManager', 'Male', '1990-06-22', 2, '2017-07-07', 28000, 1),
+('Elvan', 'Koşar', 'elvan.kosar@example.com', '05550000036', 'ProductManager', 'Female', '1992-08-18', 2, '2018-10-01', 30000, 1),
+('Sibel', 'Küçük', 'sibel.kucuk@example.com', '05550000037', 'Hr', 'Female', '1991-01-01', 2, '2016-11-11', 21500, 1),
+('Ferhat', 'Çoban', 'ferhat.coban@example.com', '05550000038', 'DataAnalysist', 'Male', '1993-02-02', 3, '2019-02-02', 24500, 1),
+('Özlem', 'Ergin', 'ozlem.ergin@example.com', '05550000039', 'UIDesigner', 'Female', '1997-03-03', 3, '2021-05-05', 22000, 1),
+('Tuna', 'Başar', 'tuna.basar@example.com', '05550000040', 'UIDesigner', 'Male', '1995-04-04', 3, '2020-09-09', 23000, 1);
+</sql><current_tab id="1"/></tab_sql></sqlb_project>

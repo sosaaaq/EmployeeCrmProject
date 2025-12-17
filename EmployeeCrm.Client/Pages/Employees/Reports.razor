@@ -1,0 +1,202 @@
+﻿@page "/reports"
+@rendermode InteractiveWebAssembly
+@using EmployeeCrm.Shared.Dtos
+@using System.Linq
+@inject EmployeeCrm.Client.Services.Api.EmployeesApi EmployeesApi
+
+<PageTitle>Reports</PageTitle>
+
+<MudContainer Class="mt-4">
+    <MudGrid>
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4" Elevation="2">
+                <MudText Typo="Typo.h6" Class="mb-2">Salary Report (By Department)</MudText>
+                <MudTable Items="_salaryByDepartment">
+                    <HeaderContent>
+                        <MudTh>Department</MudTh>
+                        <MudTh>Employees</MudTh>
+                        <MudTh>Total Salary</MudTh>
+                        <MudTh>Average Salary</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Department">@context.DepartmentName</MudTd>
+                        <MudTd DataLabel="Employees">@context.EmployeeCount</MudTd>
+                        <MudTd DataLabel="Total Salary">@context.TotalSalary.ToString("C")</MudTd>
+                        <MudTd DataLabel="Average Salary">@context.AverageSalary.ToString("C")</MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent>
+                        <MudText Color="Color.Secondary">No data.</MudText>
+                    </NoRecordsContent>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4" Elevation="2">
+                <MudText Typo="Typo.h6" Class="mb-2">Attrition Rate</MudText>
+                @if (_attrition is null)
+                {
+                    <MudText Color="Color.Secondary">No data.</MudText>
+                }
+                else
+                {
+                    <MudStack Spacing="2">
+                        <MudText Typo="Typo.subtitle1">@_attrition.ActiveEmployees / @_attrition.TotalEmployees</MudText>
+
+                        <MudProgressLinear Variant="Variant.Buffer"
+                                           Value="@ActivePct"
+                                           Color="Color.Info"
+                                           BufferValue="@(Math.Min(100.0, ActivePct + InactivePct))"
+                                           BufferColor="Color.Error" />
+
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                                <MudIcon Icon="@Icons.Material.Filled.Circle" Color="Color.Info" Size="Size.Small" />
+                                <MudText>Active</MudText>
+                            </MudStack>
+                            <MudText>@_attrition.ActiveEmployees</MudText>
+                        </MudStack>
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                                <MudIcon Icon="@Icons.Material.Filled.Circle" Color="Color.Default  " Size="Size.Small" />
+                                <MudText>Inactive</MudText>
+                            </MudStack>
+                            <MudText>@_attrition.InactiveEmployees</MudText>
+                        </MudStack>
+
+                        <MudText Color="Color.Error">Attrition: @_attrition.AttritionRate% </MudText>
+                    </MudStack>
+                }
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12">
+            <MudPaper Class="pa-4" Elevation="2">
+                <MudText Typo="Typo.h6" Class="mb-2">Top 5 Longest-Serving Employees</MudText>
+                <MudTable Items="_longestServing">
+                    <HeaderContent>
+                        <MudTh>Name</MudTh>
+                        <MudTh>Department</MudTh>
+                        <MudTh>Hire Date</MudTh>
+                        <MudTh>Years</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Name">@context.FirstName @context.LastName</MudTd>
+                        <MudTd DataLabel="Department">@context.DepartmentName</MudTd>
+                        <MudTd DataLabel="Hire Date">@context.HireDate.ToString("dd.MM.yyyy")</MudTd>
+                        <MudTd DataLabel="Tenure">@GetTenureYears(context.HireDate)</MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent>
+                        <MudText Color="Color.Secondary">No data.</MudText>
+                    </NoRecordsContent>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+</MudContainer>
+
+@code {
+    private List<DepartmentSalaryReportItem> _salaryByDepartment = new();
+    private AttritionReport? _attrition;
+    private List<LongestServingEmployeeItem> _longestServing = new();
+    private bool _loaded = false;
+    private double CalculatePercentage(int part, int total)
+    {
+        if (_attrition is null || total == 0)
+            return 0;
+
+        return Math.Round((double)part / total * 100.0, 2);
+    }
+
+    private double ActivePct
+    {
+        get
+        {
+            return CalculatePercentage(_attrition?.ActiveEmployees ?? 0,
+                                       _attrition?.TotalEmployees ?? 0);
+        }
+    }
+
+    private double InactivePct
+    {
+        get
+        {
+            return CalculatePercentage(_attrition?.InactiveEmployees ?? 0,
+                                       _attrition?.TotalEmployees ?? 0);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_loaded)
+        {
+            _loaded = true;
+            await LoadAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        var all = new List<EmployeeListDto>();
+        var page = 1;
+        const int pageSize = 100;
+        while (true)
+        {
+            var result = await EmployeesApi.GetAsync(search: null, departmentId: null, isActive: null,
+                hireDateFrom: null, hireDateTo: null, page: page, pageSize: pageSize);
+            var items = result?.Items?.ToList() ?? new List<EmployeeListDto>();
+            if (items.Count == 0)
+                break;
+            all.AddRange(items);
+            if (items.Count < pageSize || (result?.TotalCount ?? all.Count) <= all.Count)
+                break;
+            page++;
+        }
+
+        // Salary by department
+        _salaryByDepartment = all
+            .GroupBy(e => new { e.DepartmentId, e.DepartmentName })
+            .Select(g => new DepartmentSalaryReportItem
+            {
+                DepartmentId = g.Key.DepartmentId,
+                DepartmentName = g.Key.DepartmentName ?? string.Empty,
+                EmployeeCount = g.Count(),
+                TotalSalary = g.Sum(x => x.Salary),
+                AverageSalary = g.Any() ? g.Average(x => x.Salary) : 0m
+            })
+            .OrderByDescending(x => x.TotalSalary)
+            .ToList();
+
+        // Attrition
+        var total = all.Count;
+        var inactive = all.Count(e => !e.IsActive);
+        var active = total - inactive;
+        var rate = total == 0 ? 0m : Math.Round((decimal)inactive / total * 100m, 2);
+        _attrition = new AttritionReport
+        {
+            TotalEmployees = total,
+            ActiveEmployees = active,
+            InactiveEmployees = inactive,
+            AttritionRate = rate
+        };
+
+        // Longest serving
+        _longestServing = all
+            .OrderBy(e => e.HireDate)
+            .Take(5)
+            .Select(e => new LongestServingEmployeeItem
+            {
+                Id = e.Id,
+                FirstName = e.FirstName,
+                LastName = e.LastName,
+                DepartmentName = e.DepartmentName ?? string.Empty,
+                HireDate = e.HireDate
+            })
+            .ToList();
+    }
+
+    private string GetTenureYears(DateTime hireDate)
+    {
+        var years = (DateTime.UtcNow.Date - hireDate.Date).TotalDays / 365.25;
+        return Math.Round(years, 1).ToString("0.0");
+    }
+}

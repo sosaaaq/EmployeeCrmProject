@@ -1,0 +1,129 @@
+﻿@page "/employees/{Id:int}"
+@using EmployeeCrm.Shared.Dtos
+@using EmployeeCrm.Client.Services.Clients
+@using MudBlazor
+@using Microsoft.AspNetCore.Components.Forms
+@using EmployeeCrm.Client.Services
+@inject EmployeesClient employees
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<MudPaper Class="pa-6 mx-auto " Style="max-width:600px;">
+    <MudStack Spacing="3">
+        <div class="d-flex justify-center">
+            <MudAvatar Size="Size.Large" Color="Color.Primary"><MudIcon Icon="@Icons.Material.Filled.People" /></MudAvatar>
+        </div>
+        <!-- Profil Başlığı -->
+        <MudText Typo="Typo.h4" Align="Align.Center">
+            @_formModel.FirstName @_formModel.LastName
+        </MudText>
+
+        <!--  Departman -->
+        <MudPaper Class="p-2 mt-3 rounded">
+        <MudStack Direction="Row" Justify="Justify.SpaceBetween" >
+                <MudText Typo="Typo.h6">Depatment Info</MudText>
+            <MudText Typo="Typo.subtitle1"><b>Department:</b> @_formModel.DepartmentName</MudText>
+            <MudText Typo="Typo.subtitle1"><b>Title</b> @_formModel.EmpTitle</MudText>
+            <MudText Typo="Typo.subtitle1"><b>Salary:</b> @_formModel.Salary.ToString("C2")</MudText>
+        </MudStack>
+        </MudPaper>
+        <!-- İletişim Bilgileri -->
+        <MudPaper Class="p-2 mt-3 rounded">
+            <MudStack Spacing="1">
+              
+                    <MudText Style="inline" Typo="Typo.h6">Personal Info</MudText>
+                
+            <MudText Typo="Typo.subtitle1"><b>Email:</b> @_formModel.Email</MudText>
+            <MudText Typo="Typo.subtitle1"><b>Phone:</b> @_formModel.Phone</MudText>
+            <MudText Typo="Typo.subtitle1"><b>Gender:</b> @_formModel.Gender</MudText>
+           
+        </MudStack>
+        </MudPaper>
+        <!-- Dosya Yükleme -->
+        <div class="d-flex justify-end">
+            <MudFileUpload T="IBrowserFile" FilesChanged="UploadFile" Disabled="_isUploading">
+                <ActivatorContent>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.CloudUpload" Disabled="_isUploading">
+                        @(_isUploading ? "Uploading..." : "Upload File")
+                    </MudButton>
+                </ActivatorContent>
+            </MudFileUpload>
+        </div>
+
+        <!-- Yüklenen Dosyalar -->
+        <MudPaper Class="p-2 mt-3 rounded">
+            <MudText Typo="Typo.h6">Files</MudText>
+            @if (_formModel.Files?.Count > 0)
+            {
+                <MudTable Items="_formModel.Files" Dense="true">
+                    <HeaderContent>
+                        <MudTh>File</MudTh>
+                        <MudTh>Size</MudTh>
+                        <MudTh>Uploaded</MudTh>
+                        <MudTh></MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>
+                            <a href="@context.Url" target="_blank">@context.FileName</a>
+                        </MudTd>
+                        <MudTd>@(context.Size / 1024) KB</MudTd>
+                        <MudTd>@context.UploadedAt.ToLocalTime()</MudTd>
+                        <MudTd Class="d-flex justify-end">
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.OpenInNew" Href="@context.Url" Target="_blank">Open</MudButton>
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="() => DeleteFile(context)">Delete</MudButton>
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2" Class="text-secondary">No files yet.</MudText>
+            }
+        </MudPaper>
+    </MudStack>
+</MudPaper>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private EmployeeDetailItem _formModel = new();
+    private bool _isUploading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _formModel = await employees.GetAsync(Id) ?? new();
+        
+
+        // Ensure files are fresh from server
+        _formModel.Files = await employees.ListFilesAsync(Id) ?? new();
+    }
+
+    private async Task UploadFile(IBrowserFile file)
+    {
+        if (file is null) return;
+        _isUploading = true;
+        try
+        {
+            var uploaded = await employees.UploadFileAsync(Id, file);
+            if (uploaded is not null)
+            {
+                _formModel.Files.Insert(0, uploaded);
+                StateHasChanged();
+            }
+        }
+        finally
+        {
+            _isUploading = false;
+        }
+    }
+
+    private async Task DeleteFile(EmployeeFileItem item)
+    {
+        if (item is null) return;
+        if (await employees.DeleteFileAsync(Id, item.FileName))
+        {
+            _formModel.Files.Remove(item);
+        }
+    }
+}

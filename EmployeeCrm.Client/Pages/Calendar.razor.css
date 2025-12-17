@@ -1,0 +1,43 @@
+﻿.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+}
+
+.calendar-container {
+    width: 1680px;
+ 
+}
+
+.day-name {
+    font-weight: 600;
+}
+
+.calendar-day {
+    /* Kare hücre görünümü */
+    aspect-ratio: 1 / 1;
+    /* Eski tarayıcılar için güvenli yükseklik */
+    min-height: 100px;
+}
+
+.day-inner {
+    height: 100%;
+    border: 1px solid rgba(0,0,0,0.12);
+    border-radius: 8px;
+    padding: 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+    .day-inner.is-today {
+        border-color: #1976d2;
+        border-width: 2px;
+    }
+
+.note-chip {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
